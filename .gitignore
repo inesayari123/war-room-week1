@@ -1,19 +1,28 @@
-
-# Python virtual environment
+# Environnement virtuel
 .venv/
+venv/
+env/
 
-# Python cache
+# Python
 __pycache__/
 *.py[cod]
+*.pyo
 
-# Machine Learning artifacts
+# Modèles et artefacts générés
 artifacts/
 
-# Raw datasets
+# Données locales
 data/
 
-# Jupyter notebooks
+# Notebooks
 *.ipynb
 
-# IDE files
+# Configuration VS Code
 .vscode/
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+
+# Variables d'environnement
+.env
