@@ -37,23 +37,21 @@ ENV PATH="/app/.venv/bin:$PATH"
 
 WORKDIR /app
 
-# Install runtime system dependencies required by XGBoost
+# Install runtime dependencies and create non-root user
 RUN apt-get update && \
     apt-get install -y --no-install-recommends libgomp1 && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/* && \
+    useradd --create-home appuser
 
-# Create a non-root user
-RUN useradd --create-home appuser
-
-# Copy virtual environment from builder
-COPY --from=builder /app/.venv /app/.venv
+# Copy virtual environment with correct ownership
+COPY --from=builder --chown=appuser:appuser /app/.venv /app/.venv
 
 # Copy application source code
-COPY src/ ./src/
+COPY --chown=appuser:appuser src/ ./src/
 
-# Create artifacts directory and set permissions
+# Create artifacts directory
 RUN mkdir -p /app/artifacts && \
-    chown -R appuser:appuser /app
+    chown appuser:appuser /app/artifacts
 
 # Run as non-root user
 USER appuser
