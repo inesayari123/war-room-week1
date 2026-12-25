@@ -7,13 +7,9 @@ env/
 __pycache__/
 *.py[cod]
 *.pyo
-
-# Modèles et artefacts générés
-artifacts/
-
-# Données locales
-data/
-
+# Fichiers suivis par DVC : ne pas envoyer les originaux sur GitHub
+/data/*.csv
+/artifacts/*.pkl
 # Notebooks
 *.ipynb
 
