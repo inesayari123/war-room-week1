@@ -1,81 +1,109 @@
 
+import os
 import pickle
 from pathlib import Path
 
 import mlflow
-import mlflow.xgboost
+import mlflow.sklearn
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 from xgboost import XGBRegressor
-from data_prep import load_and_split_data
 
+from src.data_prep import load_and_split_data
 
-# ==========================================
-# 1. PROJECT PATHS
-# ==========================================
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 ARTIFACT_DIR = BASE_DIR / "artifacts"
 
+EXPERIMENT_NAME = "California_Housing_XGBoost"
 
-# ==========================================
-# 2. MODEL TRAINING WITH MLFLOW
-# ==========================================
+DEFAULT_TRACKING_URI = (
+    f"sqlite:///{(BASE_DIR / 'mlruns_week5.db').as_posix()}"
+)
 
-def train_and_save_model():
+MLFLOW_TRACKING_URI = os.getenv(
+    "MLFLOW_TRACKING_URI",
+    DEFAULT_TRACKING_URI,
+)
 
-    ARTIFACT_DIR.mkdir(exist_ok=True)
 
-    # Configure MLflow tracking
-    mlflow.set_tracking_uri("sqlite:///mlruns.db")
-    mlflow.set_experiment("California_Housing_XGBoost")
+def build_pipeline(
+    n_estimators: int = 100,
+    max_depth: int = 3,
+    learning_rate: float = 0.1,
+) -> Pipeline:
 
-    # Load prepared data
+    preprocessor = ColumnTransformer(
+        transformers=[
+            (
+                "scaler",
+                StandardScaler(),
+                ["MedInc", "HouseAge"],
+            )
+        ],
+        remainder="passthrough",
+    )
+
+    regressor = XGBRegressor(
+        n_estimators=n_estimators,
+        max_depth=max_depth,
+        learning_rate=learning_rate,
+        random_state=42,
+    )
+
+    return Pipeline(
+        steps=[
+            ("preprocessor", preprocessor),
+            ("regressor", regressor),
+        ]
+    )
+
+
+def train_and_save_model() -> float:
+
+    ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
+
     X_train, X_test, y_train, y_test = load_and_split_data()
+
+    mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
+    mlflow.set_experiment(EXPERIMENT_NAME)
+
+    params = {
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.1,
+    }
 
     with mlflow.start_run():
 
-        print("\nTraining XGBoost Regressor...")
-
-        # Model parameters
-        params = {
-            "n_estimators": 100,
-            "max_depth": 3,
-            "random_state": 42
-        }
-
-        # Log parameters
         mlflow.log_params(params)
 
-        # Initialize and train model
-        model = XGBRegressor(**params)
-        model.fit(X_train, y_train)
+        pipeline = build_pipeline(**params)
 
-        # Evaluate model
-        score = model.score(X_test, y_test)
+        pipeline.fit(X_train, y_train)
 
-        print(f"\nModel R2 Score on Test Set: {score:.4f}")
+        score = float(pipeline.score(X_test, y_test))
 
-        # Log metric
         mlflow.log_metric("r2_score", score)
 
-        # Log model in MLflow
-        mlflow.xgboost.log_model(
-            model,
-            name="models"
+        mlflow.sklearn.log_model(
+            sk_model=pipeline,
+            artifact_path="model",
         )
 
-        # Keep the original pickle saving
         model_path = ARTIFACT_DIR / "model.pkl"
 
-        with open(model_path, "wb") as file:
-            pickle.dump(model, file)
+        with open(model_path, "wb") as f:
+            pickle.dump(pipeline, f)
 
-        print(f"\nModel successfully saved to: {model_path}")
-        print("\nModel and experiment successfully tracked with MLflow.")
+        print(
+            f"Training complete | R2 Score: {score:.4f} "
+            f"| Saved to: {model_path}"
+        )
 
+        return score
 
-# ==========================================
-# 3. EXECUTION
-# ==========================================
 
 if __name__ == "__main__":
     train_and_save_model()
