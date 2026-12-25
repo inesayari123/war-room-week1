@@ -22,3 +22,6 @@ Thumbs.db
 
 # Variables d'environnement
 .env
+# MLflow tracking files
+mlruns/
+mlruns.db
