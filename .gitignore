@@ -1,27 +1,40 @@
-# Environnement virtuel
+﻿# Virtual environments
 .venv/
 venv/
 env/
 
-# Python
+# Python caches
 __pycache__/
 *.py[cod]
 *.pyo
-# Fichiers suivis par DVC : ne pas envoyer les originaux sur GitHub
-/data/*.csv
-/artifacts/*.pkl
-# Notebooks
-*.ipynb
+.pytest_cache/
 
-# Configuration VS Code
-.vscode/
+# Raw datasets and trained models (managed by DVC)
+data/*.csv
+artifacts/*.pkl
 
-# Fichiers système
-.DS_Store
-Thumbs.db
-
-# Variables d'environnement
-.env
 # MLflow tracking files
 mlruns/
 mlruns.db
+mlruns_store/
+
+# Notebooks
+*.ipynb
+
+# VS Code
+.vscode/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# GitHub Actions self-hosted runner
+actions-runner/
+
+.venv311/
+
+mlruns*.db
